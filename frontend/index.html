@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD App</title>
+</head>
+<body>
+
+    <h2>Add User</h2>
+    <form id="userForm">
+        <input type="text" id="name" placeholder="Enter Name" required>
+        <input type="email" id="email" placeholder="Enter Email" required>
+        <button type="submit">Add User</button>
+    </form>
+
+    <hr>
+
+    <h2>User List</h2>
+    <ul id="userList"></ul>
+
+    <script>
+        const form = document.getElementById('userForm');
+        const ul = document.getElementById('userList');
+
+        // Load users on page load
+        async function loadUsers() {
+            try {
+                const res = await fetch('/users');
+                const data = await res.json();
+
+                ul.innerHTML += `
+    <li>
+        ${user.name} - ${user.email}
+        <button onclick="deleteUser(${user.id})">Delete</button>
+        <button onclick="editUser(${user.id}, '${user.name}', '${user.email}')">Edit</button>
+    </li>
+`;
+            } catch (err) {
+                console.error("Error loading users:", err);
+            }
+        }
+
+
+        // Add new user
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!name || !email) {
+                alert("Name and Email dono bharo!");
+                return;
+            }
+
+            try {
+                const response = await fetch('/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email })
+                });
+
+                if (response.ok) {
+                    form.reset();      // form clear
+                    loadUsers();       // list refresh
+                } else {
+                    alert("Failed to add user!");
+                }
+            } catch (err) {
+                console.error("Error:", err);
+                alert("Server se connect nahi ho pa raha");
+            }
+        });
+        async function deleteUser(id) {
+    try {
+        const res = await fetch(`/delete/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (res.ok) {
+            loadUsers(); // refresh list
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+async function editUser(id, oldName, oldEmail) {
+    const name = prompt("Enter new name", oldName);
+    const email = prompt("Enter new email", oldEmail);
+
+    if (!name || !email) return;
+
+    try {
+        const res = await fetch(`/update/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email })
+        });
+
+        if (res.ok) {
+            loadUsers(); // refresh
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+       async function loadUsers() {
+    try {
+        const res = await fetch('/users');
+        const data = await res.json();
+
+        ul.innerHTML = ''; // clear first
+
+        data.forEach(user => {
+            ul.innerHTML += `
+                <li>
+                    ${user.name} - ${user.email}
+                    <button onclick="deleteUser(${user.id})">Delete</button>
+                    <button onclick="editUser(${user.id}, '${user.name}', '${user.email}')">Edit</button>
+                </li>
+            `;
+        });
+
+    } catch (err) {
+        console.error("Error loading users:", err);
+    }
+}
+    </script>
+ 
+</body>
+</html>
